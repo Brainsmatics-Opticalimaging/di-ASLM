@@ -57,7 +57,7 @@ Rigid_Stitching_n_Shear_Correction.m
 
 ## DI-ASLM-Stitcher for Inter-Section NonRigid Stitching（Demo）
 
-This tool performs 3D non-rigid stitching to correct misalignments between adjacent image Sections within a Z-stack. The process consists of three sequential steps to achieve precise alignment in both XY and Z dimensions.
+This tool performs 3D non-rigid stitching to correct misalignments between adjacent image sections within a Z-stack. The process consists of three sequential steps to achieve precise alignment in both XY and Z dimensions.
 
 * **Note:** This demo  version uses elastix as an example method for non-rigid deformation  field generation, for illustrative purposes only. The manuscript’s final implementation uses ANTs; the official code release will use ANTs and will be made available later.
 
@@ -155,7 +155,7 @@ python 2_Z_block_Stitch.py
 
 # DI-ASLM-Stitcher (Official)
 
-ANTs-based inter-section non-rigid stitching and Z-fusion for DI-ASLM = image stacks. 
+ANTs-based inter-section non-rigid stitching and Z-fusion for DI-ASLM image tiles. 
 
 Implements the post-MATLAB-stitching stages of the DI-ASLM pipeline: adjacent sections are registered on their overlapping projections, the deformation field is propagated across depth, the Z-overlap is blended, and the strip stacks are assembled into a global XY canvas.
 
@@ -200,7 +200,7 @@ export OPENBLAS_NUM_THREADS=1
 | 3    | `Step3_Commit_Fusion_to_Transforms.py`            | —                             | optional | Copy boundary layers from `Fusion/` back into `Transforms/`. Run this only when downstream stages read `Transforms/` as a complete stack. |
 | 4    | `Step4_Intra_Section_Rigid_Stitching.py`          | Intra-Section Rigid Stitching | optional | Build a per-Z global canvas from the strips. In the official ANTs release this runs **after** the non-rigid inter-section alignment (different convention from the Elastix-based demo) — it keeps peak memory at one acquisition strip per rank. |
 
-Each script processes at most one acquisition strip (~2560 × 50000 px) at a time. `Step2` additionally holds the two overlapping stacks (~2 × 55 boundary
+Each script processes at most one acquisition strip (~2560 × 50000 px) at a time. `Step2` additionally holds the two overlapping tiles × 55 boundary
 layers per strip) for NCC.
 
 ## 3. Single-workstation tutorial (no MPI) 
