@@ -1,0 +1,53 @@
+{
+    "_comment_paths": "All paths are relative to the directory where Run_Pipeline.py is launched (the project root). Place inputs under data/ and outputs are written to results/. Edit these to fit your environment.",
+    "common": {
+        "sample_name": "250606",
+        "roi_file_path": "data/roi/250606_ROI.txt",
+        "roi_change_file_path": "data/roi/250606_ROI.txt.change",
+        "roi_size": 2000,
+        "dof": 240,
+        "job_id": "250606",
+        "ch_id": "CH1",
+        "begin_section": 1,
+        "end_section": 2
+    },
+    "autopipeline": {
+        "root_dir": "data/raw/projection/",
+        "output_dir": "results/",
+        "ants_threads": 16,
+        "worker_num": 4,
+        "raw_height": 240,
+        "save_cropped_images": false,
+        "save_pre_debug": false
+    },
+    "fusion": {
+        "input_path": "results/Transforms/",
+        "output_path": "results/Fusion/",
+        "bit_depth": 16,
+        "ncc_step": 3,
+        "cache_size": 200,
+        "resize_method": 1,
+        "flags": {
+            "roi": 0,
+            "add": 0,
+            "stitch": 0,
+            "resize": 0,
+            "enhance": 0,
+            "debug": 0
+        },
+        "wavelet": {
+            "name": "haar",
+            "level": 1,
+            "threshold": 35,
+            "factor": 1.2
+        },
+        "overlap_settings": {
+            "160": {"overlap": 30, "ncc_num": 15},
+            "240": {"overlap": 55, "ncc_num": 28}
+        }
+    },
+    "stitch": {
+        "output_path": "results/Stitched/",
+        "input_path": "results/Transforms/"
+    }
+}
