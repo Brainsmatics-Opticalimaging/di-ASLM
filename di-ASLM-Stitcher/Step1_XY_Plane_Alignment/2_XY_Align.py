@@ -1,24 +1,30 @@
 import os
-from mpi4py import MPI
+# from mpi4py import MPI   # MPI disabled for the single-machine demo
 import subprocess
 import time
 
 start_time = time.time()
 
-folder_path =  "./Max_projection" # input directory of the maximum projections (output of 1_Max_projection4Overlap.py)
-output_path =  "./Registration" # output directory of the elastix registration results (input of Step 2)
-sample_name = 250319
+folder_path =  "../../demo_data/demo_Stitcher/Max_projection" # input directory of the maximum projections (output of 1_Max_projection4Overlap.py)
+output_path =  "../../demo_data/demo_Stitcher/Registration" # output directory of the elastix registration results (input of Step 2)
+sample_name = 260314
 deformation_filename = 'testparm_BSplineTransform.txt'
-deformation_path = os.path.join(".", deformation_filename) # elastix parameter file (shipped at the repository root)
-start_section = 1
-end_section = 121  
+deformation_path = os.path.join("..", deformation_filename) # elastix parameter file (shipped at the di-ASLM-Stitcher root)
+start_section = 141
+end_section = 142
 debug_flag = 0
+elastix_exe = os.environ.get("ELASTIX_EXE", "elastix")  # or add the elastix bin/ directory to PATH
 
 
 
-comm = MPI.COMM_WORLD 
-rank = comm.Get_rank() 
-size = comm.Get_size() 
+# MPI disabled for the single-machine demo; uncomment the three lines below
+# (and the mpi4py import above) to restore multi-rank execution.
+# comm = MPI.COMM_WORLD
+# rank = comm.Get_rank()
+# size = comm.Get_size()
+rank = 0  # single-machine demo
+size = 1  # single-machine demo
+comm = None
 
 # The number of registration tasks equals the number of slices minus one
 task_num = end_section - start_section
@@ -50,10 +56,11 @@ for rank_num in range(rank, task_num, size):
             if not os.path.exists(output_whole_file):
                 os.makedirs(output_whole_file, exist_ok=True)
 		# run elastix as a system call; each rank performs one registration task
-            subprocess.run(['elastix', '-f', max_proj_up_path, '-m', max_proj_down_path, '-p', deformation_path ,'-out',output_whole_file])
+            subprocess.run([elastix_exe, '-f', max_proj_up_path, '-m', max_proj_down_path, '-p', deformation_path ,'-out',output_whole_file])
 
 # wait until all processes have finished
-comm.Barrier() 
+# comm.Barrier()  # MPI disabled for the single-machine demo
+
 if rank == 0:
     print("All processes finished.")
     end_time = time.time()

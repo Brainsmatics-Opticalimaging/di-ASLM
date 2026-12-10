@@ -9,27 +9,34 @@
 %
 % All paths are constructed with fullfile() and the ffmpeg output pattern
 % uses the native filesep, so the script works on Windows, Linux, and macOS.
-
+tic
 clc; close all; clear;
 
 %% USER CONFIGURATION ---------------------------------------------------------
 % Data root: parent folder that holds per-sample sub-folders.
-% Defaults to "<this-script-dir>/data"; change it if your data lives
-% elsewhere.
+% The bundled demo data lives in <repo>/demo_data/demo_Prepocessing.
 script_dir      = fileparts(mfilename('fullpath'));
-data_root       = fullfile(script_dir, 'data');
+data_root       = fullfile(script_dir, '..', 'demo_data', 'demo_Prepocessing');
 
-sample_name     = 'sample01';
+sample_name     = '260314';
 channel         = 'CH1';
-decode_subdir   = 'decode';
+decode_subdir   = 'decode_gpu';
 
-% Range of input MP4s to process.
-begin_section   = 11;
-end_section     = 20;
+% ffmpeg: the demo ships ffmpeg.exe on Windows. On Linux/macOS install ffmpeg
+% yourself (see README) and leave this as 'ffmpeg'.
+if ispc
+    ffmpeg_exe  = fullfile(data_root, 'ffmpeg.exe');
+else
+    ffmpeg_exe  = 'ffmpeg';
+end
+
+% Range of input MP4s to process (demo: section 140, strips 48-49, one MP4 each).
+begin_section   = 140;
+end_section     = 140;
 section_step    = 1;
-begin_strip     = 45;
-end_strip       = 47;
-file_number     = 4;             % MP4 files per (section, strip)
+begin_strip     = 48;
+end_strip       = 49;
+file_number     = 1;             % MP4 files per (section, strip)
 % --------------------------------------------------------------------------
 
 input_root          = fullfile(data_root, sample_name, channel);
@@ -62,9 +69,13 @@ for section = begin_section:section_step:end_section
             % ffmpeg invocation with NVIDIA HEVC hardware decoder.
             % The output pattern uses filesep so it works on every platform.
             output_pattern = fullfile(output_folder_path, '%d.tif');
-            cmd = sprintf('ffmpeg -c:v hevc_cuvid -i "%s" -pix_fmt gray16le "%s"', ...
-                input_file_path, output_pattern);
+            cmd = sprintf('"%s" -c:v hevc_cuvid -i "%s" -pix_fmt gray16le "%s"', ...
+                ffmpeg_exe, input_file_path, output_pattern);
             system(cmd);
         end
     end
 end
+
+elapsed_time = toc;
+fprintf('运行耗时：%.4f 秒\n', elapsed_time);
+

@@ -275,7 +275,6 @@ di-ASLM-Stitcher-official/
     image_corrector.py
   config.json
   README.md                  ← this file
-  README_ANTs_Stitching.md   ← detailed reference
   requirements.txt
 ```
 

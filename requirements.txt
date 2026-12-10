@@ -1,9 +1,16 @@
+# Image-processing pipeline dependencies; Python >= 3.10 on Linux.
+# Versions pinned to the validated DI-ASLM environment.
+# Provide a compatible MPI runtime separately (for mpi4py / mpirun).
+antspyx==0.6.1
+SimpleITK==2.4.1
 numpy==1.26.4
-scipy==1.15.3
-scikit-image==0.25.0
-Pillow==11.2.1
-matplotlib==3.10.3
-tifffile==2025.2.18
-SimpleITK>=2.0.0
-mpi4py>=3.0.0
-PyWavelets>=1.1.0
+scipy==1.15.2
+pandas==2.2.3
+mpi4py==4.1.1
+scikit-image==0.25.2
+tifffile==2025.3.30
+imagecodecs==2025.3.30
+Pillow==11.1.0
+PyWavelets==1.5.0
+psutil==7.0.0
+tqdm==4.67.1

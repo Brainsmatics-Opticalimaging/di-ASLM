@@ -19,50 +19,49 @@
 % so the script is portable across Windows / Linux / macOS. Place your
 % resliced data under <repo>/Preprocessing/data/<sample_name>/Process/
 % Section_decode_md/ before running.
-
+tic
 clc; close all; clear;
 
 %% USER CONFIGURATION ---------------------------------------------------------
 % Data root: parent folder that holds per-sample sub-folders.
-% Defaults to "<this-script-dir>/data"; change it if your data lives
-% elsewhere.
+% The bundled demo data lives in <repo>/demo_data/demo_Prepocessing.
 script_dir        = fileparts(mfilename('fullpath'));
-data_root         = fullfile(script_dir, 'data');
+data_root         = fullfile(script_dir, '..', 'demo_data', 'demo_Prepocessing');
 
-sample_name       = 'sample01';
+sample_name       = '260314';
 channel           = 'CH1';
 
 % Folder containing the per-(section, strip, slice) resliced TIFFs.
-input_subdir      = fullfile('Process', 'Section_decode_md');
+input_subdir      = fullfile('Reslice_n_Deconv');
 
 % Section (Z tile index in the sample) and strip (X tile index) ranges.
-begin_section     = 41;
-end_section       = 50;
+begin_section     = 140;
+end_section       = 140;
 section_step      = 1;
-begin_strip       = 45;
-end_strip         = 47;
+begin_strip       = 48;
+end_strip         = 49;
 
 % Per-slice (within a section) range.
 begin_slice       = 0;
-end_slice         = 159;
+end_slice         = 239;
 slice_step        = 1;
 
 % Per-strip geometry.
-img_rows          = 10000;            % Y dimension (frame count along the stack)
+img_rows          = 1000;            % Y dimension (frame count along the stack)
 img_cols          = 2560;             % X dimension (columns per frame)
 
 % Rigid-stitching offsets.
 % X_shift_or : vertical (Y) shift between adjacent strips, in pixels.
 %              Start with 0 and adjust after visual inspection of the seam.
 % Y_redundancy : horizontal (X) overlap between adjacent strips, in pixels.
-X_shift_or        = 6;
-Y_redundancy      = 100;
+X_shift_or        = -15;
+Y_redundancy      = 108;
 
 % Acquisition / sampling parameters.
 capture_unit      = 1;                % micro-steps per capture
 pixel_size        = 0.55;            % in-plane pixel size (microns)
 output_pixel_size = 1;               % target pixel size after optional resize
-resize_flag       = 1;               % 1 -> rescale to output_pixel_size
+resize_flag       = 0;               % 1 -> rescale to output_pixel_size
 % --------------------------------------------------------------------------
 
 %% Derived parameters -----------------------------------------------------------
@@ -87,6 +86,10 @@ for section = begin_section:section_step:end_section
         for strip = begin_strip:end_strip
             strip_file_name = sprintf('%s_%05d_%d_%d_%s.tif', ...
                 sample_name, section, strip, slice, channel);
+
+            % One sub-folder per strip, e.g. 260314_CH1_00140_48.
+            sub_folder_name = sprintf('%s_%s_%05d_%d', sample_name, channel, section, strip);
+            input_subdir = fullfile('Reslice_n_Deconv', sub_folder_name);
             strip_file_path = fullfile(data_root, sample_name, input_subdir, ...
                 strip_file_name);
             img_read = imread(strip_file_path);
@@ -143,16 +146,23 @@ for section = begin_section:section_step:end_section
         end
 
         % Write the stitched / shift-corrected plane.
-        output_folder_path = fullfile(data_root, sample_name, input_subdir, ...
-            sprintf('%05d', section));
+        output_subfolder_name = fullfile('Rigid_Stitching_n_Shear_Correction');
+        section_folder_name = sprintf('%s_%s_%05d', sample_name, channel, section);
+        output_folder_path = fullfile(data_root, sample_name, output_subfolder_name, ...
+            section_folder_name);
         if ~exist(output_folder_path, 'dir')
             mkdir(output_folder_path);
         end
         output_file_name = sprintf('%s_%05d_%d_%s.tif', ...
-            sample_name, section, 160 - slice, channel);
+            sample_name, section, 240 - slice, channel);
         output_file_path = fullfile(output_folder_path, output_file_name);
         imwrite(imgfinal, output_file_path, 'Compression', 'none');
 
         fprintf('Finished writing slice %05d\n', slice);
     end
 end
+
+elapsed_time = toc;
+fprintf('运行耗时：%.4f 秒\n', elapsed_time);
+
+

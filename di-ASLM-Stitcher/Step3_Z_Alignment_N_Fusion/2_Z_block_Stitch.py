@@ -8,25 +8,25 @@ time. The layers are distributed over MPI ranks.
 import numpy as np
 import tifffile
 import tifffile as tiff
-from mpi4py import MPI
+# from mpi4py import MPI   # MPI disabled for the single-machine demo
 import os
 import re
 import time
 # Stitch the fused redundant blocks back into whole XY images
 
-#start_time = time.time()
+start_time = time.time()
 # ---------------------------------------------------------------------------
 # Input / output paths (generic relative defaults)
 # ---------------------------------------------------------------------------
-input_path = "./block_z" # directory holding the fused TIFF blocks (output of 1_Z_Fusion_blockwise.py)
-output_path = "./stitch_z" # directory for the stitched TIFF images
+input_path = "../../demo_data/demo_Stitcher/block_z" # directory holding the fused TIFF blocks (output of 1_Z_Fusion_blockwise.py)
+output_path = "../../demo_data/demo_Stitcher/stitch_z" # directory for the stitched TIFF images
 ##### Parameters #####
-Sample_name = '250319'       # sample identifier
-x_num = 20500                 # width [px]
-y_num = 13500                 # length [px]
+Sample_name = '260314'       # sample identifier
+x_num = 2560                 # width [px]
+y_num = 1000                 # length [px]
 ROI_size = 2000              # block size in px (main accuracy/speed trade-off)
 DOF = 240                    # layers acquired per slice  320: 108 um    160: 54 um
-Bit_depth = 8             # image bit depth: 8 -> 8 bit, 16 -> 16 bit
+Bit_depth = 16            # image bit depth: 8 -> 8 bit, 16 -> 16 bit (must match the fused blocks)
 
 
 def remove_duplicates(arr):
@@ -47,9 +47,14 @@ if not os.path.exists(output_path):
 
 
 # Main processing: the layers are distributed over the MPI ranks
-comm = MPI.COMM_WORLD # MPI communicator spanning all launched processes
-rank = comm.Get_rank() # identifier of the current process
-size = comm.Get_size() # total number of processes in the communicator
+# MPI disabled for the single-machine demo; uncomment the three lines below
+# (and the mpi4py import above) to restore multi-rank execution.
+# comm = MPI.COMM_WORLD
+# rank = comm.Get_rank()
+# size = comm.Get_size()
+rank = 0  # single-machine demo
+size = 1  # single-machine demo
+comm = None
 
 
 files = os.listdir(input_path)
@@ -115,6 +120,6 @@ for rank_num in range(rank, task_num, size):
         tifffile.imwrite(f'{output_path}/{output_name}', Full_image)
         #print(f"Current task: {rank_num}, slice index: {number}")
         print(f"Completed slice: {full_slice_num}")
-#end = time.time()
-#time = end - start_time
-#print(f"Total runtime: {time}")
+end = time.time()
+elapsed = end - start_time
+print(f"Total runtime: {elapsed} s")

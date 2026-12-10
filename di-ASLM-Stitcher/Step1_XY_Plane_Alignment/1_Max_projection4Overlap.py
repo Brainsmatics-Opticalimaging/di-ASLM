@@ -1,5 +1,6 @@
 import os
 import re
+import time
 from PIL import Image
 import numpy as np
 import skimage.io as io
@@ -7,11 +8,13 @@ import skimage.io as io
 Image.MAX_IMAGE_PIXELS = None
 # Once the slice depth and the overlap (redundant layers) of the acquisition
 # have been confirmed, only the input and output paths below need to be changed.
+# Demo paths below are relative to this script's directory.
 
 def main():
-    folder_path = "./crop/"  # input directory (update to your own path)
-    output_path = "./Max_projection/"  # output directory
-    sample_name = "250319"
+    start_time = time.time()
+    folder_path = "../../demo_data/demo_Stitcher/crop/"  # input directory (update to your own path)
+    output_path = "../../demo_data/demo_Stitcher/Max_projection/"  # output directory
+    sample_name = "260314"
     tif_files = os.listdir(folder_path)
     # Extract the frame index from each file name using a regular expression
     pattern = r"_(\d+)\_CH1.tif"
@@ -50,7 +53,7 @@ def main():
             number = section*240 + first_number
             file_name = f"{sample_name}_{number:05d}_CH1.tif"  # build the file name
             file_path = os.path.join(folder_path, file_name)  # full file path
-            max_image = io.imread(os.path.join(folder_path, file_path))
+            max_image = io.imread(file_path)
             max_value_set_image = np.array(max_image) # initialise an array of the same size to hold the maximum projection
 
             # Read the 55 layers of the current slice and compare them
@@ -73,7 +76,7 @@ def main():
                     print("number2",number2)
                     file_name = f"{sample_name}_{number2:05d}_CH1.tif"  # build the file name
                     file_path = os.path.join(folder_path, file_name)  # full file path
-                    max_image = io.imread(os.path.join(folder_path, file_path))
+                    max_image = io.imread(file_path)
                     max_value_set_image = np.array(max_image)
                     print("Completed:",output_name)
 		 # Read the 55 layers of the second pass one by one and compare them
@@ -92,6 +95,7 @@ def main():
     else:
             # The remainder is not 1: the data range is invalid
             print("Please check the file count; the initial file name is incorrect")
+    print(f"Time: {int(time.time() - start_time)} s")
 
 if __name__ == "__main__":
     main()

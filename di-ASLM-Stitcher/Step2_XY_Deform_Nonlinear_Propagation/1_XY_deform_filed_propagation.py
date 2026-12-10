@@ -10,24 +10,27 @@ from matplotlib import pyplot as plt
 import numpy as np
 import math
 import os
+import time
 
 # ---------------------------------------------------------------------------
 # Parameters
 # ---------------------------------------------------------------------------
 # Input: registration results produced by Step 1, one folder per slice pair
-root_directory = './Registration/'
+root_directory = '../../demo_data/demo_Stitcher/Registration/'
 # Output: sigmoid-attenuated (propagated) deformation fields
-new_root_directory = './Transformation/'
+new_root_directory = '../../demo_data/demo_Stitcher/Transformation/'
 # Prefix of the indexed deformation field folder, e.g. 'tranpara_70-71'
 file_prefix = '/tranpara_'
-initial_section = 1
-final_section = 320
+initial_section = 141
+final_section = 141
 # File name prefix and extension of the generated deformation fields
 new_file_prefix = 'Transform_deformation_'
 new_file_extension = '.txt'
 file_name = '/TransformParameters.0.txt'
 # Number of B-spline parameters, as stated in the generated deformation field file
-NumberOfParameters = 9612
+NumberOfParameters = 506  # demo pair tranpara_141-142 (GridSize 23 x 11 x 2)
+
+start_time = time.time()
 
 # Total number of slices to process
 cycle_num = final_section - initial_section + 1
@@ -92,3 +95,5 @@ for k in range(cycle_num):
 
         fileID.close()
         print(f'Done. Generated deformation field file {slice_num}')
+
+print(f'Time: {int(time.time() - start_time)} s')

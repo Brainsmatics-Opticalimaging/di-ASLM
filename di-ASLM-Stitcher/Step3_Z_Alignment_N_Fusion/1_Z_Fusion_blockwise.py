@@ -12,7 +12,7 @@ import tifffile
 import tifffile as tiff
 import SimpleITK as sitk
 from skimage.transform import resize
-from mpi4py import MPI
+# from mpi4py import MPI   # MPI disabled for the single-machine demo
 import scipy.ndimage
 import subprocess
 from PIL import Image
@@ -20,27 +20,28 @@ import pywt
 import os
 import re
 import gc
+import time
 import skimage.io as io
 from scipy.ndimage import zoom
 
 # ---------------------------------------------------------------------------
 # Input / output paths (generic relative defaults)
 # ---------------------------------------------------------------------------
-input_path = "./Final/" # directory of the XY-registered whole images (Step 2 output)
-output_path = "./block_z/" # directory of the fused blocks, shaped (ROI_size, ROI_size, 2 * Overlap); input of 2_Z_block_Stitch.py
+input_path = "../../demo_data/demo_Stitcher/Final/" # directory of the XY-registered whole images (Step 2 output)
+output_path = "../../demo_data/demo_Stitcher/block_z/" # directory of the fused blocks, shaped (ROI_size, ROI_size, 2 * Overlap); input of 2_Z_block_Stitch.py
 
 ##### Acquisition settings #####
-Sample_name = '250319'     # sample identifier
+Sample_name = '260314'     # sample identifier
 DOF = 240                  # layers acquired per slice  320: 108 um    160: 54 um
-x_num = 22000               # width of the input image [px]
-y_num = 13000               # height of the input image [px]
+x_num = 2560               # width of the input image [px]
+y_num = 1000               # height of the input image [px]
 
 ##### Processing range #####
-Begin_section = 1       # first slice
-End_section =  319         # last slice
+Begin_section = 141     # first slice
+End_section =  141      # last slice
 
 ##### Parameters #####
-Bit_depth = 8              # image bit depth: 8 -> 8 bit, 16 -> 16 bit
+Bit_depth = 16             # image bit depth: 8 -> 8 bit, 16 -> 16 bit (must match the Step 2 output)
 ROI_size = 2000             # block size in px (main accuracy/speed trade-off; 2000 for images of about 20000 x 20000)
 NCC_Step = 3               # step of the NCC search over the redundant layers (3 by default; smaller is more accurate but slower)
 resize_method = 3          # interpolation used for the z-stretch: 1 -> linear, 3 -> cubic B-spline
@@ -97,9 +98,15 @@ if DOF == 240:
     NCC_num = 28
 
 # Main processing: the block-wise fusion is distributed over the MPI ranks
-comm = MPI.COMM_WORLD # MPI communicator spanning all launched processes
-rank = comm.Get_rank() # identifier of the current process
-size = comm.Get_size() # total number of processes in the communicator
+# MPI disabled for the single-machine demo; uncomment the three lines below
+# (and the mpi4py import above) to restore multi-rank execution.
+# comm = MPI.COMM_WORLD
+# rank = comm.Get_rank()
+# size = comm.Get_size()
+rank = 0  # single-machine demo
+size = 1  # single-machine demo
+comm = None
+start_time = time.time()
 
 if not os.path.exists(output_path):
     os.makedirs(output_path, exist_ok=True)
@@ -314,7 +321,11 @@ for rank_num in range(rank, task_num, size):
             # 3-D scaling with the zoom function
                 resize_image = zoom(Stacked_Image, (1, 1, scale), order=1)  # order=1 corresponds to linear interpolation
             if resize_method == 3:
-                resize_image = scipy.ndimage.zoom(Stacked_Image, (1, 1, scale), order=3) # cubic B-spline interpolation
+                # Multi-threaded BSpline resampling. The equivalent SciPy call
+                # (`scipy.ndimage.zoom(Stacked_Image, (1, 1, scale), order=3)`)
+                # is ~5x slower on the demo blocks.
+                resize_image = resize_image_itk(Stacked_Image.transpose(2, 1, 0),
+                                                [x, y, resize_z], sitk.sitkBSpline).transpose(2, 1, 0)
             resize_image = resize_image.transpose(2, 1, 0) # [c,w,h] --> [h,w,c] for tifffile.imwrite
             if STITCH_Flag == 1:
                 # Save every layer of the original redundant block
@@ -330,10 +341,12 @@ for rank_num in range(rank, task_num, size):
             output_section = (number // DOF) + 1
             #output_num = number - 54
             output_name = f"{Sample_name}_{output_section}_{group_x}_{group_y}.tif"
+            # Cubic interpolation can overshoot slightly below 0 / above the dtype
+            # range; clip before casting so that negative values do not wrap around.
             if Bit_depth == 8:
-                resize_image = np.uint8(resize_image)
+                resize_image = np.clip(np.rint(resize_image), 0, 255).astype(np.uint8)
             if Bit_depth == 16:
-                resize_image = np.uint16(resize_image)
+                resize_image = np.clip(np.rint(resize_image), 0, 65535).astype(np.uint16)
             tifffile.imwrite(f'{output_path}/{output_name}',resize_image) # stored as [h, w, c]
             variables_to_delete = [
                 'resize_image', 'block_img1', 'stack_up', 'stack_down',
@@ -346,6 +359,8 @@ for rank_num in range(rank, task_num, size):
                 del globals()[var]
 
             gc.collect()
+
+print(f"Time: {int(time.time() - start_time)} s")
 
 # Entry point (kept commented out in the original code; the file is run under MPI)
 #if __name__ == '__main__':
