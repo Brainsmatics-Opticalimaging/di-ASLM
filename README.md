@@ -4,13 +4,6 @@ We recommend using a conda environment over a virtual environment. This reposito
 
 Our code is based on Matlab and Python.
 
-# Update Plan
-
-- [x] Image preprocessing pipeline
-
-- [x] DI-ASLM-Stitcher for Inter-Section NonRigid Stitching (Demo)
-- [x] DI-ASLM-Stitcher for Inter-Section NonRigid Stitching (Official)
-
 # Setup repository and environment
 
 The pipeline has two parts with different environments: the MATLAB preprocessing scripts (`Preprocessing/`) and the Python stitching code (`di-ASLM-Stitcher/` demo, `di-ASLM-Stitcher-official/` release). Set up only the parts you need.
@@ -22,7 +15,7 @@ The pipeline has two parts with different environments: the MATLAB preprocessing
 
 ```bash
 # Clone the repository
-git clone git@github.com:Brainsmatics-Opticalimaging/di-ASLM.git
+git clone https://github.com/Brainsmatics-Opticalimaging/di-ASLM.git
 cd di-ASLM
 
 # Create and activate a conda environment (Python 3.11)
@@ -43,10 +36,10 @@ Before Inter-Section NonRigid Stitching, the raw HEVC videos are decoded, reslic
 - **Environment**: three MATLAB scripts in `Preprocessing/`; no Python environment or third-party MATLAB package needed.
 - **Requirements**: MATLAB R2020b or later with the Image Processing Toolbox; the Parallel Computing Toolbox is optional (`parfor` falls back to serial). `mean_deconv.m` is a local helper shipped with the scripts.
 - **Platform**: Windows 10/11 recommended, because a pre-built `ffmpeg.exe` is bundled for decoding. Linux is also supported with a self-installed ffmpeg (see below). All scripts use `fullfile()`, so paths work on both systems.
-- **Hardware**: multi-core CPU, ≥16 GB RAM (one reslicing strip holds a 240 × 2560 × 1000 `uint16` volume in memory) and ≥8 GB free disk; the bundled demo data totals ~7.5 GB.
+- **Hardware**: multi-core CPU, ≥16 GB RAM (one reslicing tile holds a 240 × 2560 × 1000 `uint16` volume in memory) and ≥8 GB free disk; the bundled demo data totals ~7.5 GB.
 - **Installation time**: none beyond MATLAB and its toolboxes; on Linux `sudo apt install ffmpeg` takes about one minute.
 - **Demo data**: download from https://atlas.brainsmatics.cn/a/luo2612 and place the folders under `demo_data/`.
-- **How to run**: open MATLAB in `Preprocessing/` and run the three scripts in order. Pre-configured for sample `260314`, section 140, strips 48–49 (`data_root = <repo>/demo_data/demo_Prepocessing`). Change the USER CONFIGURATION block at the top of each script for your own data.
+- **How to run**: open MATLAB in `Preprocessing/` and run the three scripts in order. Pre-configured for sample `260314`, section 140, tiles 48–49 (`data_root = <repo>/demo_data/demo_Prepocessing`). Change the USER CONFIGURATION block at the top of each script for your own data.
 
 ## Decoding
 
@@ -71,12 +64,12 @@ Reslice_n_Deconv.m
 ```
 
 - Input: the `decode_gpu/` folders above.
-- Output: `demo_data/demo_Prepocessing/260314/Reslice_n_Deconv/260314_CH1_00140_48/` and `..._49/` (240 TIFFs per strip of 1000 × 2560 `uint16`, ~5.1 MB each, 1.2 GB per strip, 2.4 GB total).
-- Expected time: 61.35 s per strip (122.71 s for both).
+- Output: `demo_data/demo_Prepocessing/260314/Reslice_n_Deconv/260314_CH1_00140_48/` and `..._49/` (240 TIFFs per tile of 1000 × 2560 `uint16`, ~5.1 MB each, 1.2 GB per tile, 2.4 GB total).
+- Expected time: 61.35 s per tile (122.71 s for both).
 
 ## Intra-section rigid stitching and oblique-plane shear correction
 
-Rigidly stitch strips 48 and 49 with the acquisition-derived offsets (horizontal overlap 108 px, vertical shift −15 px), then apply the oblique-plane (Z) shear correction. Run in MATLAB:
+Rigidly stitch tiles 48 and 49 with the acquisition-derived offsets (horizontal overlap 108 px, vertical shift −15 px), then apply the oblique-plane (Z) shear correction. Run in MATLAB:
 
 ```matlab
 Rigid_Stitching_n_Shear_Correction.m
@@ -84,7 +77,7 @@ Rigid_Stitching_n_Shear_Correction.m
 
 - Input: the two `Reslice_n_Deconv/260314_CH1_00140_{48,49}/` folders above.
 - Output: `demo_data/demo_Prepocessing/260314/Rigid_Stitching_n_Shear_Correction/260314_CH1_00140/` (240 TIFFs of 1000 × 5012 `uint16`, ~10 MB each, 2.3 GB total).
-- Expected time: 24.13 s for both strips.
+- Expected time: 24.13 s for both tiles.
 
 ## Measured preprocessing runtime
 
@@ -129,7 +122,7 @@ The full pipeline dependencies are in the root `requirements.txt`.
 ## Installation
 
 ```bash
-git clone git@github.com:Brainsmatics-Opticalimaging/di-ASLM.git
+git clone https://github.com/Brainsmatics-Opticalimaging/di-ASLM.git
 cd di-ASLM
 conda create -n diASLM python=3.11 -y
 conda activate diASLM
@@ -233,16 +226,15 @@ Only `Final_seamless/` is required (480 `uint16` layers, ~2.3 GB). The full demo
 
 ANTs-based Inter-Section NonRigid Stitching and Z-fusion for DI-ASLM image tiles.
 
-Implements the post-MATLAB-stitching stages of the DI-ASLM pipeline: adjacent sections are registered on their overlapping projections, the deformation field is propagated across depth, the Z-overlap is blended, and the strip stacks are assembled into a global XY canvas.
+Implements the post-MATLAB-stitching stages of the DI-ASLM pipeline: adjacent sections are registered on their overlapping projections, the deformation field is propagated across depth, the Z-overlap is blended, and the tiles are assembled into a global XY canvas.
 
-All four scripts share one JSON config (`config.json`). Memory is managed per acquisition strip (~2560 × 50000 px). The full pipeline works on a single workstation without MPI; MPI is used only to scale the same scripts across multiple ranks / nodes.
+All four scripts share one JSON config (`config.json`). Memory is managed per acquisition tile (~2560 × 50000 px). The full pipeline works on a single workstation without MPI; MPI is used only to scale the same scripts across multiple ranks / nodes.
 
 ## 1. Setup
 
 Linux is the supported platform. `modules/node_semaphore.py` uses POSIX `fcntl`, so the pipeline is **not** supported on native Windows; edit on Windows and run on Linux (or WSL).
 
 ```bash
-git clone <repo-url>
 cd di-ASLM-Stitcher-official
 
 # Conda is recommended (matches the top-level README)
@@ -271,12 +263,12 @@ export OPENBLAS_NUM_THREADS=1
 
 | #    | Script                                            | Paper step                    | Required | Purpose                                                      |
 | ---- | ------------------------------------------------- | ----------------------------- | -------- | ------------------------------------------------------------ |
-| 1    | `Step1_XY_Alignment_and_Nonlinear_Propagation.py` | Step 1 + Step 2               | **yes**  | ANTs SyN registration on overlapping projections; depth-decaying deformation propagation applied to every strip layer. Output: `Transforms/`. |
+| 1    | `Step1_XY_Alignment_and_Nonlinear_Propagation.py` | Step 1 + Step 2               | **yes**  | ANTs SyN registration on overlapping projections; depth-decaying deformation propagation applied to every tile layer. Output: `Transforms/`. |
 | 2    | `Step2_Z_Alignment_and_Fusion.py`                 | Step 3                        | **yes**  | NCC-based overlap estimation. Output: `Fusion/` (boundary layers only). |
 | 3    | `Step3_Commit_Fusion_to_Transforms.py`            | —                             | optional | Copy boundary layers from `Fusion/` back into `Transforms/`. Run this only when downstream stages read `Transforms/` as a complete stack. |
-| 4    | `Step4_Intra_Section_Rigid_Stitching.py`          | Intra-Section Rigid Stitching | optional | Build a per-Z global canvas from the strips. In the official ANTs release this runs **after** Inter-Section NonRigid Stitching (different convention from the Elastix-based demo) — it keeps peak memory at one acquisition strip per rank. |
+| 4    | `Step4_Intra_Section_Rigid_Stitching.py`          | Intra-Section Rigid Stitching | optional | Build a per-Z global canvas from the tiles. In the official ANTs release this runs **after** Inter-Section NonRigid Stitching (different convention from the Elastix-based demo) — it keeps peak memory at one acquisition tile per rank. |
 
-Each script processes at most one acquisition strip (~2560 × 50000 px) at a time. `Step2` additionally holds two overlapping tiles × 55 boundary layers per strip for NCC.
+Each script processes at most one acquisition tile (~2560 × 50000 px) at a time. `Step2` additionally holds two overlapping tiles × 55 boundary layers per tile for NCC.
 
 ## 3. Single-workstation tutorial (no MPI)
 
@@ -287,11 +279,11 @@ Every script calls `MPI.COMM_WORLD`, which falls back to a single rank (`rank=0,
 ```text
 data/
   raw/
-    <sample>_CH1_<strip_id>/
-      <sample>_<global_layer:05d>_<strip_id>_CH1.tif
+    <sample>_CH1_<tile_id>/
+      <sample>_<global_layer:05d>_<tile_id>_CH1.tif
       ...
   projection/
-    <strip_id>/
+    <tile_id>/
       <sample>_Maxprojection_<section:05d>_1.tif   # head projection for lowwer overlapping region of n-Section
       <sample>_Maxprojection_<section:05d>_2.tif   # tail projection for uppper overlapping region of n+1-Section
   roi/
@@ -299,7 +291,7 @@ data/
     <sample>_ROI.txt.change
 ```
 
-`Step1` walks one directory above `autopipeline.root_dir`, so `projection/` and the per-strip folders must be siblings.
+`Step1` walks one directory above `autopipeline.root_dir`, so `projection/` and the per-tile folders must be siblings.
 
 ### 3.2 Edit `config.json`
 
@@ -381,8 +373,8 @@ python Step2_Z_Alignment_and_Fusion.py -c config.local.json
 python Step3_Commit_Fusion_to_Transforms.py -c config.local.json --dry-run
 python Step3_Commit_Fusion_to_Transforms.py -c config.local.json -w 4
 
-# Step 4 — (optional) intra-Section rigid strip stitching into a per-Z canvas.
-#          Skip if downstream consumers read per-strip TIFFs directly.
+# Step 4 — (optional) intra-Section rigid tile stitching into a per-Z canvas.
+#          Skip if downstream consumers read per-tile TIFFs directly.
 python Step4_Intra_Section_Rigid_Stitching.py -c config.local.json --dry-run
 python Step4_Intra_Section_Rigid_Stitching.py -c config.local.json
 ```
@@ -395,9 +387,9 @@ Each command blocks until completion. Step 1 is by far the slowest (ANTs SyN per
 
 ```text
 results/
-  Transforms/<sample>_CH1_<strip_id>/...          # Step 1 + Step 3 overwrite
+  Transforms/<sample>_CH1_<tile_id>/...          # Step 1 + Step 3 overwrite
   Global_SyN_Grid8/<pair_id>/...                  # Step 1 deformation fields, previews
-  Fusion/<sample>_CH1_<strip_id>/...              # Step 2 - boundary TIFFs only
+  Fusion/<sample>_CH1_<tile_id>/...              # Step 2 - boundary TIFFs only
   Stitched/<sample>_<global_layer:05d>_CH1.tif    # Step 4 - one full canvas per Z
 ```
 
@@ -458,8 +450,8 @@ python Run_Pipeline.py -c config.local.json
 
 ### 4.4 Choosing `-np`
 
-- One acquisition strip (~2560 × 50000 px) is the largest per-rank resident buffer. Step 2 additionally needs ~2 × 55 boundary layers per strip.
-- Pick `-np` so each rank has enough RAM for one strip plus ANTs scratch. With the defaults and 16-bit images, ~16 GB per rank is a safe lower bound.
+- One acquisition tile slice (~2560 × 50000 px) is the largest per-rank resident buffer. Step 2 additionally needs ~2 × 55 boundary layers per tile.
+- Pick `-np` so each rank has enough RAM for one tile ANTs scratch. With the defaults and 16-bit images, ~16 GB per rank is a safe lower bound.
 - `mpirun -np 4` is an example only. The `NodeSemaphore` caps concurrent ANTs runs per node, not arbitrary stack allocation.
 - All MPI ranks must see the same input, output, config, and lock directories (shared filesystem / NFS / Lustre).
 
